@@ -84,6 +84,26 @@ test('refund uses reciprocal server records after payment; confirmed refund clea
 test('no credentials, account isolation, and policy validation',async()=>{
   const f=fixture({stripe:null});try{await assert.rejects(f.billing.checkout(f.token,{kind:'subscription'}),{code:'not_ready'});assert.throws(()=>f.billing.state('made-up-cookie'),{code:'unauthorized'});const other=f.billing.demoSession(null,'male').token;assert.equal(f.billing.state(other).history.length,0);assert.throws(()=>parsePolicy('{"version":"v1"}'));}finally{f.billing.close();}
 });
+test('refund confirmation arriving before the API response remains final',async()=>{
+  const f=fixture();try{
+    f.billing.demoSession(f.token,'female');
+    await f.billing.checkout(f.token,{kind:'deposit',termsVersion:policy.version,consent:true});
+    const payment=f.payObject();
+    await f.signed('checkout.session.completed',payment,{created:Math.floor(Date.now()/1000)-4*86400});
+    const owner=f.billing.db.prepare('SELECT user_id FROM orders').get().user_id;
+    const peer=randomUUID();f.billing.db.prepare('INSERT INTO users(id,member_type) VALUES(?,?)').run(peer,'male');
+    for(const days of [1,2])for(const [from,to] of [[owner,peer],[peer,owner]])f.billing.db.prepare('INSERT INTO messages VALUES(?,?,?,?)').run(randomUUID(),from,to,Date.now()-days*86400000);
+    f.stripe.refunds.create=async()=>{
+      await f.signed('charge.refunded',{payment_intent:payment.payment_intent,amount_refunded:10000});
+      return {id:'re_early',status:'pending',livemode:false};
+    };
+    assert.deepEqual(await f.billing.refund(f.token),{status:'succeeded'});
+    assert.equal(f.billing.state(f.token).deposit.balance,0);
+    assert.equal(f.billing.state(f.token).deposit.refundStatus,'succeeded');
+    await f.signed('refund.updated',{id:'re_early',status:'pending'});
+    assert.equal(f.billing.state(f.token).deposit.refundStatus,'succeeded');
+  }finally{f.billing.close();}
+});
 test('HTTP API rejects cross-origin mutations, protects files, and never fulfills from return URL',async()=>{
   const f=fixture();const server=makeServer(f.billing,{origin:'http://localhost:4173'});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const address=`http://127.0.0.1:${server.address().port}`;
   try{

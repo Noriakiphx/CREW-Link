@@ -16,6 +16,7 @@ Use a separate Stripe sandbox for development. Provision it with `stripe sandbox
 - Female admission deposit: JPY 10,000, one-time, refunded when the agreed conditions are satisfied. The minimum was specified as JPY 10,000; this implementation uses that minimum.
 - Three/six-month plans are not enabled in this initial version.
 - No additional charge per message.
+- First-contact limits are a design proposal, not an enabled feature. No paid point wallet or point top-up is implemented.
 - Prices, account ownership, deposit balances and eligibility are controlled on the server, not by browser state.
 - Checkout completion URLs do not grant access. Signed paid Stripe events do.
 - Self-service payment-method changes and cancellation use Stripe Customer Portal. Enable these options in the sandbox portal configuration before testing them.
@@ -40,7 +41,9 @@ Only a trusted authenticated messaging integration may populate the `messages` t
 - `charge.refunded`
 - `refund.created`, `refund.updated`, `refund.failed`
 
-The handler verifies signatures and rejects live events. It deduplicates Stripe event IDs, validates the paid amount/currency/order identity, and refreshes the authoritative subscription state. Cancellation and renewal status update asynchronously. The initial payment history currently lists Checkout orders; detailed recurring invoice history is available in Stripe Customer Portal.
+The handler verifies signatures and rejects live events. It deduplicates Stripe event IDs, validates the paid amount/currency/order identity, and refreshes the authoritative subscription state. Cancellation and renewal status update asynchronously. Confirmed full refunds remain final even if the refund API response arrives later. The initial payment history currently lists Checkout orders; detailed recurring invoice history is available in Stripe Customer Portal.
+
+The billing page restores the server's active demo member type when returning from Checkout or refreshing. Changing the male/female tab explicitly changes that test session; a page reload does not silently reset it to male.
 
 ## Tests
 
