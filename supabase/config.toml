@@ -1,4 +1,16 @@
 project_id = "crew-link"
 
+# Desired hosted Auth settings; these are not applied by an Edge Function deployment.
+[auth]
+site_url = "https://crew-link-noriaki.workspace-209066.chatgpt.site"
+additional_redirect_urls = ["https://crew-link-noriaki.workspace-209066.chatgpt.site/"]
+
+[auth.email]
+enable_confirmations = true
+
+[auth.email.template.confirmation]
+subject = "【CREW LINK】メールアドレスを確認してください"
+content_path = "./supabase/templates/confirmation.html"
+
 [functions.crew-billing]
 verify_jwt = true

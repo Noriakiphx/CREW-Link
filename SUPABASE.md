@@ -17,6 +17,8 @@ The site is hosted separately through Sites. The initial Site audience is owner-
 
 New projects use Supabase's restricted test mail sender. Configure custom SMTP before opening general registrations. Set the Auth Site URL and allowed redirect URL to the returned deployment URL in the Supabase dashboard. Do not disable email confirmation. End-to-end email delivery and login have not been tested with a real person's account.
 
+AWS SES was selected for the sender. See `ops/SES-SETUP.md` for the reviewed scope and current blockers. Japanese confirmation templates, confirmation-code entry, and signup-email resend are prepared. Hosted Auth settings and actual SES delivery are not yet configured; checking in a template does not apply it to the hosted project.
+
 The deployed payment endpoint deliberately reports `ready: false` and rejects all write requests. Connecting Stripe Checkout, webhook fulfillment, subscription updates, and refunds to Postgres is still required. The local SQLite implementation remains in the repository as a tested reference; it is not the deployed payment processor. Refund conditions and member verification also remain pending. No funds are collected by the hosted site.
 
 Sample conversations remain browser-only demonstrations and do not count toward deposit eligibility. Real member discovery, matching, moderation, and messaging are not enabled. Private saved profiles are not publicly listed.

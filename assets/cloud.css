@@ -2,6 +2,7 @@
 .auth-trigger{white-space:nowrap;font-size:.85rem}
 #auth-form{display:grid;gap:1rem}#auth-form[hidden]{display:none}
 #auth-form label{display:grid;gap:.4rem;font-size:.875rem}
+#auth-form label[hidden]{display:none}
 #auth-form input,#auth-form select{width:100%;padding:.8rem;border:1px solid #d9ddd4;border-radius:.4rem;background:#fff;font:inherit}
 #auth-notice{font-size:.875rem;line-height:1.7;overflow-wrap:anywhere}
 #auth-email-display{overflow-wrap:anywhere}
