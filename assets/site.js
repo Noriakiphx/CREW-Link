@@ -44,7 +44,19 @@ function renderCrew(){
   $('#crew-grid').innerHTML=people.map(p=>`<article class="crew-card"><div class="crew-photo"><img src="${p.photo}" alt="${p.name}のサンプルプロフィール写真" width="500" height="400" loading="lazy"><span class="role-badge">${icon(icons[p.role])}${p.role}</span><button class="save-button" data-save="${p.id}" aria-label="${p.name}を${saved.has(p.id)?'保存から削除':'保存'}" title="気になる人に保存" aria-pressed="${saved.has(p.id)}">${icon('bookmark')}</button></div><div class="crew-body"><div class="crew-name-row"><h3>${p.name}</h3><span>${p.experience}</span></div><p class="crew-region">${icon('map-pin')}${p.region} <span> / ${p.purpose}</span></p><p class="crew-bio">${p.bio}</p><div class="tags">${p.tags.map(tag=>`<span>${tag}</span>`).join('')}</div><div class="card-bottom"><span>サンプルプロフィール</span><button class="detail-button" data-person="${p.id}">プロフィールを見る${icon('arrow-up-right')}</button></div></div></article>`).join('');
   refreshIcons();
 }
-function toggleSaved(id){if(!crew.some(p=>p.id===id))return;if(saved.has(id)){saved.delete(id);toast('気になる人から削除しました');}else{saved.add(id);toast('気になる人に保存しました');}if(!writeLocal('crew-link-ui-saved',[...saved]))toast('端末に保存できませんでした。この画面のみで保持します。');renderCrew();}
+const favoriteLocks=new Set();
+async function toggleSaved(id){
+  if(!crew.some(p=>p.id===id)||favoriteLocks.has(id))return;
+  favoriteLocks.add(id);const add=!saved.has(id);
+  try{
+    await window.CrewCloud?.ready;
+    const cloud=window.CrewCloud?.enabled?await window.CrewCloud.saveFavorite(id,add):false;
+    if(add)saved.add(id);else saved.delete(id);
+    if(!cloud&&!writeLocal('crew-link-ui-saved',[...saved]))toast('端末に保存できませんでした。この画面のみで保持します。');
+    else toast(cloud?'アカウントに保存しました':add?'この端末の気になる人に保存しました':'気になる人から削除しました');
+    renderCrew();
+  }catch(error){toast(error.message);}finally{favoriteLocks.delete(id);}
+}
 function showPerson(id){const p=crew.find(p=>p.id===id);if(!p)return;selectedPerson=id;$('#person-details').innerHTML=`<div class="dialog-heading"><div><p class="eyebrow">SAMPLE PROFILE</p><h2>${p.name}</h2></div><button class="icon-button" data-close type="button" aria-label="閉じる">${icon('x')}</button></div><img class="person-detail-image" src="${p.photo}" alt="${p.name}のサンプルプロフィール写真" width="500" height="400"><p class="crew-region">${icon('map-pin')}${p.region} / ${p.role} / ${p.purpose}</p><p class="person-detail-bio">${p.bio}</p><div class="tags">${p.tags.map(t=>`<span>${t}</span>`).join('')}</div><div class="person-detail-actions"><button class="primary-button" id="start-conversation">${icon('message-circle')}デモで会話を開く</button><button class="outline-button" data-save="${p.id}">${icon('bookmark')}気になる人</button></div>`;refreshIcons();$('#person-dialog').showModal();}
 function renderMessages(){
   $('#conversation-list').innerHTML=[...conversations.keys()].map(id=>{const p=crew.find(p=>p.id===id);return `<button class="conversation ${id===selectedConversation?'active':''}" data-conversation="${id}" aria-pressed="${id===selectedConversation}"><img src="${p.photo}" alt="" width="40" height="40"><span><strong>${p.name}</strong><small>${p.role} / デモ会話</small></span></button>`;}).join('');
@@ -80,7 +92,31 @@ $('#reset-filters').addEventListener('click',()=>updateFilters({role:'all',regio
 $('#open-preferences').addEventListener('click',()=>{const f=filters();$('#preferences-form').elements.purpose.value=f.purpose;$('#preferences-form').elements.region.value=f.region;$('#preferences-dialog').showModal();});
 $('#preferences-form').addEventListener('submit',e=>{e.preventDefault();const data=new FormData(e.target);updateFilters({purpose:data.get('purpose'),region:data.get('region')});$('#preferences-dialog').close();toast('希望条件を適用しました');});
 $('#message-form').addEventListener('submit',e=>{e.preventDefault();const text=$('#message-input').value.trim();if(!text)return;conversations.get(selectedConversation).push({mine:true,text});$('#message-input').value='';renderMessages();});
-$('#profile-form').addEventListener('submit',e=>{e.preventDefault();const data=new FormData(e.target);for(const key of Object.keys(profile))profile[key]=String(data.get(key)||'').trim();if(!profile.name){e.target.elements.name.setCustomValidity('表示名を入力してください。');e.target.elements.name.reportValidity();return;}const persisted=writeLocal('crew-link-ui-profile',profile);renderProfile();$('#storage-notice').textContent=persisted?'この端末に保存しました。公開はされません。':'端末に保存できませんでした。この画面のみで保持します。';toast(persisted?'プロフィールを保存しました':'この画面に反映しました');});
+$('#profile-form').addEventListener('submit',async e=>{
+  e.preventDefault();const form=e.target;const data=new FormData(form);
+  const value=Object.fromEntries(Object.keys(profile).map(key=>[key,String(data.get(key)||'').trim()]));
+  if(!value.name){form.elements.name.setCustomValidity('表示名を入力してください。');form.elements.name.reportValidity();return;}
+  const button=form.querySelector('[type="submit"]');button.disabled=true;
+  try{
+    if(window.CrewCloud?.enabled){await window.CrewCloud.ready;await window.CrewCloud.saveProfile(value);Object.assign(profile,value);renderProfile();$('#storage-notice').textContent='アカウントに非公開で保存しました。';toast('プロフィールを保存しました');}
+    else{Object.assign(profile,value);const persisted=writeLocal('crew-link-ui-profile',profile);renderProfile();$('#storage-notice').textContent=persisted?'この端末に保存しました。公開はされません。':'端末に保存できませんでした。この画面のみで保持します。';toast(persisted?'プロフィールを保存しました':'この画面に反映しました');}
+  }catch(error){$('#storage-notice').textContent=error.message;toast(error.message);}finally{button.disabled=false;}
+});
 $('#profile-form').elements.name.addEventListener('input',e=>e.target.setCustomValidity(''));
 window.addEventListener('hashchange',route);window.addEventListener('popstate',route);
+window.addEventListener('crew:account',event=>{
+  Object.assign(profile,{name:'あなた',role:'音響',region:'東京',interests:'',bio:''},event.detail.profile||{});
+  saved.clear();for(const id of event.detail.saved||[])if(crew.some(p=>p.id===id))saved.add(id);
+  renderProfile();renderCrew();
+});
+window.addEventListener('crew:directory',event=>{
+  const data=event.detail;
+  const valid=Array.isArray(data)&&data.length>0&&data.every(row=>crew.some(p=>p.id===row.id)&&/^assets\/crew-[1-6]\.jpg$/.test(row.photo)&&['name','role','region','experience','purpose','bio'].every(key=>typeof row[key]==='string'&&!/[<>&"']/.test(row[key]))&&Array.isArray(row.tags)&&row.tags.every(tag=>typeof tag==='string'&&!/[<>&"']/.test(tag)));
+  if(valid){crew.splice(0,crew.length,...data);renderCrew();}
+});
+if(window.CrewCloud?.enabled){
+  $('#profile-view .intro').textContent='ログイン後、プロフィールをアカウントに非公開で保存できます。';
+  $('#profile-form [type="submit"]').lastChild.textContent='アカウントに保存';
+  $('.local-note').lastChild.textContent='プロフィールは非公開で保存されます';
+}
 route();

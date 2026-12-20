@@ -8,7 +8,7 @@ import {createBilling,parsePolicy,BillingError} from './server/billing-core.mjs'
 const root=dirname(fileURLToPath(import.meta.url));
 export function makeServer(billing,{origin,staticRoot=root}={}){
   const contentTypes={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.jpg':'image/jpeg','.svg':'image/svg+xml','.ttf':'font/ttf'};
-  const security={'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com"};
+  const security={'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' https://xdbtjasmyhhefhgrbqnh.supabase.co wss://xdbtjasmyhhefhgrbqnh.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com"};
   const json=(res,status,data,headers={})=>{res.writeHead(status,{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers});res.end(JSON.stringify(data));};
   async function body(req){let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>1024*1024)throw new BillingError('body_too_large',413);chunks.push(chunk);}return Buffer.concat(chunks);}
   function token(req){return /(?:^|;\s*)crew_test_session=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie||'')?.[1];}

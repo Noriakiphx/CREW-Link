@@ -1,0 +1,4 @@
+project_id = "crew-link"
+
+[functions.crew-billing]
+verify_jwt = true

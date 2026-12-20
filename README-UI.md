@@ -13,7 +13,7 @@ A Japanese frontend demo for an event-production community. Open `index.html` in
 - Keyboard-accessible dialogs, form labels, and focus styles
 - Test-only subscription and refundable deposit screens (see `PAYMENTS.md` for the Node server and Stripe sandbox setup)
 
-All displayed member names and descriptions are fictional samples. Photos are illustrative, not actual members. Production authentication, administrator access, identity verification, and registration are not implemented. The payment backend uses isolated demo sessions and accepts test Stripe credentials only. Do not enter sensitive personal data in this demo.
+All directory member names and descriptions are fictional samples. Photos are illustrative, not actual members. The Supabase-connected version adds email/password authentication, private profiles, and favorites; see `SUPABASE.md` for the deployed scope and remaining mail configuration. Identity verification and real member messaging are not enabled. Hosted payments remain disabled. The local payment reference backend uses isolated demo sessions and accepts test Stripe credentials only.
 
 ## Assets
 

@@ -5,12 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="CREW LINK。音響・照明・映像・舞台、現場を知る人とつながるコミュニティ。">
   <meta name="theme-color" content="#181a18">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' https://xdbtjasmyhhefhgrbqnh.supabase.co wss://xdbtjasmyhhefhgrbqnh.supabase.co; base-uri 'self'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com">
   <title>CREW LINK | 現場の先で、つながろう。</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/fonts.css">
   <link rel="stylesheet" href="assets/site.css">
   <link rel="stylesheet" href="assets/billing.css">
+  <link rel="stylesheet" href="assets/cloud.css">
   <script defer src="assets/lucide.js"></script>
+  <script defer src="assets/supabase-client.js"></script>
+  <script defer src="assets/cloud-config.js"></script>
+  <script defer src="assets/cloud.js"></script>
   <script defer src="assets/site.js"></script>
   <script defer src="assets/billing.js"></script>
 </head>
@@ -27,10 +32,10 @@
       <a href="#billing" data-nav="billing"><i data-lucide="lock-keyhole"></i><span>料金・お支払い</span></a>
     </nav>
     <div class="sidebar-note"><span class="mini-label">OFF THE STAGE,</span><strong>ON THE SAME<br>WAVELENGTH.</strong><p>現場の先で、つながろう。</p><span class="note-line"></span></div>
-    <div class="sidebar-bottom"><span class="demo-dot"></span><span>UIプレビュー / デモデータ</span></div>
+    <div class="sidebar-bottom"><span class="demo-dot"></span><span id="cloud-status" class="cloud-status">接続を確認しています</span></div>
   </aside>
   <div class="workspace">
-    <header class="topbar"><span class="breadcrumb">COMMUNITY <span>/</span> <span id="page-crumb">DISCOVER</span></span><div class="topbar-right"><span class="preview-label">PREVIEW</span><a href="#profile" class="account-link" aria-label="プロフィールを開く"><span class="avatar-initial">CL</span><span id="account-name">あなた</span><i data-lucide="chevron-down"></i></a></div></header>
+    <header class="topbar"><span class="breadcrumb">COMMUNITY <span>/</span> <span id="page-crumb">DISCOVER</span></span><div class="topbar-right"><button id="auth-open" class="outline-button auth-trigger" type="button">ログイン / 登録</button><a href="#profile" class="account-link" aria-label="プロフィールを開く"><span class="avatar-initial">CL</span><span id="account-name">あなた</span><i data-lucide="chevron-down"></i></a></div></header>
     <main id="main" tabindex="-1">
       <section id="discover-view" class="view">
         <div class="page-heading"><div><p class="eyebrow">FIND YOUR PEOPLE</p><h1>同じ現場、違う出会い。</h1><p class="intro">働くリズムも、好きなことも。わかり合える仲間を見つけよう。</p></div><button class="outline-button" id="open-preferences"><i data-lucide="sliders-horizontal"></i>希望条件</button></div>
@@ -71,6 +76,7 @@
   </div>
   <dialog id="preferences-dialog"><form id="preferences-form"><div class="dialog-heading"><div><p class="eyebrow">YOUR PREFERENCES</p><h2>希望条件</h2></div><button type="button" class="icon-button" data-close aria-label="閉じる"><i data-lucide="x"></i></button></div><label>つながりたい目的<select name="purpose"><option value="all">すべての目的</option><option>仲間づくり</option><option>趣味の交流</option><option>恋愛</option></select></label><label>活動エリア<select name="region"><option value="all">すべてのエリア</option><option>東京</option><option>神奈川</option><option>大阪</option></select></label><button type="submit" class="primary-button">条件を適用<i data-lucide="arrow-right"></i></button></form></dialog>
   <dialog id="person-dialog"><div id="person-details"></div></dialog>
+  <dialog id="auth-dialog" aria-labelledby="auth-title"><div class="dialog-heading"><div><p class="eyebrow">CREW ACCOUNT</p><h2 id="auth-title">アカウント</h2></div><button type="button" class="icon-button" data-close aria-label="閉じる"><i data-lucide="x"></i></button></div><form id="auth-form"><label>手続き<select id="auth-mode"><option value="login">ログイン</option><option value="signup">新規登録</option></select></label><label>メールアドレス<input id="auth-email" type="email" autocomplete="email" maxlength="254" required></label><label>パスワード<input id="auth-password" type="password" autocomplete="current-password" minlength="6" maxlength="128" required></label><p class="form-notice">新規登録は12文字以上のパスワードとメール認証が必要です。登録しても料金は発生しません。</p><button id="auth-submit" class="primary-button" type="submit">ログイン</button></form><section id="auth-account" hidden><p id="auth-email-display"></p><p class="form-notice">プロフィールと「気になる人」は、アカウントに紐づけて非公開で保存されます。</p><button id="auth-signout" class="outline-button" type="button" hidden>ログアウト</button></section><p id="auth-notice" class="form-notice" role="status" aria-live="polite"></p></dialog>
   <dialog id="payment-dialog" aria-labelledby="payment-dialog-title"><form id="payment-confirm-form"><div class="dialog-heading"><div><p class="eyebrow">CONFIRM YOUR PAYMENT</p><h2 id="payment-dialog-title">お支払い内容の確認</h2></div><button type="button" class="icon-button" data-close aria-label="閉じる"><i data-lucide="x"></i></button></div><p id="payment-plan-name"></p><p id="payment-total" class="confirm-price"></p><p id="payment-terms" class="plan-small"></p><label class="billing-consent"><input id="payment-consent" type="checkbox" required><span>金額・更新または返金条件を確認しました（テスト用）。</span></label><button id="payment-confirm-button" type="submit" class="primary-button billing-wide">Stripeのテスト決済画面へ</button><p id="payment-dialog-error" class="billing-error" role="alert" hidden></p></form></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </body>
